@@ -99,7 +99,6 @@ Versión v2 terminada, verificada (`tsc`, `pnpm verify`, `pnpm build`) y empaque
 
 - Revisar en navegadores reales la impresión (Chrome, Safari, Firefox) y la vista 3D en móviles.
 - Tras publicar, enviar `https://carpintero.innext.cl/sitemap-index.xml` en Search Console y Bing Webmaster Tools.
-- Configurar `git config user.email` con el correo de GitHub (el primer commit usó el correo local del equipo).
 - Ajuste fino de herrajes en la maqueta (bisagras de cazoleta, tiradores reales).
 - Exportación PDF directa y etiquetas imprimibles por pieza.
 - Orden de cortes (secuencia guillotina) en la hoja impresa.
