@@ -18,7 +18,7 @@ Estado: **v2 cerrada (2026-12-05)**. Producción: https://carpintero.innext.cl �
 
 La app permite:
 
-- Definir materiales por pieza (Melamina 18, Melamina RH 18, MDF 18, Melamina 15, HDF 3 mm) con formato de plancha, pérdida de hoja (kerf, `3,2 mm` por defecto, con decimales) y refilado por material.
+- Definir materiales por pieza (parten como Melamina 18, Melamina RH 18, MDF 18, Melamina 15, HDF 3 mm) con nombre editable (pino ensamblado, aglomerado, terciado u otro tablero), formato de plancha comercial o medida personalizada confirmada en un modal, pérdida de hoja (kerf, `3,2 mm` por defecto, con decimales) y refilado por material.
 - Agregar, editar, duplicar y quitar piezas: largo, ancho, cantidad, material, veta (bloquea la rotación) y tapacanto por lado.
 - Optimizar con cortes guillotina; las planchas se generan por material y se crean solo cuando faltan.
 - Ver avisos claros de piezas que no caben o datos inválidos (no se recortan ni se dibujan).

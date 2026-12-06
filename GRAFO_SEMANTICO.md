@@ -14,7 +14,9 @@
 ## Nodos principales
 
 `Material` — `src/lib/materials.ts`
-Propiedades: nombre, espesor, formato de plancha, pérdida de hoja (kerf), refilado.
+Propiedades: nombre (editable por el usuario), espesor, formato de plancha, `customFormat` (medida personalizada confirmada), pérdida de hoja (kerf), refilado.
+`matchBoardFormat()` devuelve el formato comercial que coincide o `undefined` si es personalizada.
+`Medida personalizada` — `src/components/CustomBoardDialog.tsx`: modal que pide largo x ancho, valida, guarda el lado mayor como largo y confirma con toast “Deshacer”.
 Predeterminados: Melamina 18, Melamina RH 18, MDF 18, Melamina 15, HDF 3 (sin refilado).
 Relación: cada pieza referencia un material por `materialId`; las planchas se generan por material.
 

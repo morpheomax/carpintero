@@ -647,9 +647,32 @@ input[type='number'] {
   background: var(--sand);
 }
 
-.material-row__name {
-  align-self: center;
-  font-size: 15px;
+.material-row__name input {
+  font-weight: 600;
+}
+
+.material-row__format-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brown);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.field-error {
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .material-row label {
@@ -1467,6 +1490,37 @@ input[type='number'] {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 18px;
+}
+
+/* Modal de formulario (medida personalizada) */
+@media (min-width: 701px) {
+  .form-dialog {
+    width: min(520px, calc(100vw - 32px));
+  }
+}
+
+.form-dialog__inner {
+  display: grid;
+  gap: 18px;
+  padding: clamp(18px, 3vw, 28px);
+}
+
+.form-dialog__fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-dialog__fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.form-dialog .preset-dialog__actions {
+  margin-top: 0;
 }
 
 /* ---------- Contenido estático ---------- */

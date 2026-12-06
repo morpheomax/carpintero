@@ -2,13 +2,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { toast } from '../lib/toast';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BoardDiagram from './BoardDiagram';
+import CustomBoardDialog from './CustomBoardDialog';
 import CutTable from './CutTable';
 import FurnitureCatalog from './FurnitureCatalog';
 import ViewerBoundary from './ViewerBoundary';
 import { ArrowIcon, CopyIcon, PrintIcon, TrashIcon } from './icons';
 import { edgeMetersFor, isValidMeasure, optimizeCuts, type BoardLayout, type CutPiece, type OptimizeResult } from '../lib/cuttingOptimizer';
 import { furnitureCatalog, type FurniturePreset } from '../lib/furnitureCatalog';
-import { boardFormats, DEFAULT_MATERIAL_ID, defaultMaterials, type Material } from '../lib/materials';
+import { boardFormats, DEFAULT_MATERIAL_ID, defaultMaterials, matchBoardFormat, type Material } from '../lib/materials';
 import { formatArea, formatMeters, formatMm, formatNumber, formatPercent } from '../lib/units';
 
 const BoardPreview3D = lazy(() => import('./BoardPreview3D'));
@@ -59,6 +60,8 @@ export default function CutPlanner() {
   const [hydrated, setHydrated] = useState(false);
   const [printTarget, setPrintTarget] = useState<string | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [customTarget, setCustomTarget] = useState<Material | null>(null);
+  const nameOnFocus = useRef('');
 
   const result: OptimizeResult = useMemo(() => optimizeCuts(pieces, materials), [pieces, materials]);
   const resultRef = useRef(result);
@@ -188,6 +191,47 @@ export default function CutPlanner() {
     setMaterials((current) => current.map((material) => (material.id === id ? { ...material, ...patch } : material)));
   }
 
+  function commitMaterialName(material: Material, raw: string) {
+    const name = raw.trim().replace(/\s+/g, ' ');
+    const previous = nameOnFocus.current || material.name;
+    if (!name) {
+      updateMaterial(material.id, { name: previous });
+      toast('La plancha necesita un nombre. Se mantuvo el anterior.', { tone: 'warning' });
+      return;
+    }
+    if (name !== material.name) updateMaterial(material.id, { name });
+    if (name !== previous) {
+      toast(`Plancha renombrada a “${name}”.`, {
+        tone: 'success',
+        duration: 3200,
+        action: { label: 'Deshacer', onClick: () => updateMaterial(material.id, { name: previous }) },
+      });
+    }
+  }
+
+  function selectFormat(material: Material, value: string) {
+    if (value === 'custom') {
+      setCustomTarget(material);
+      return;
+    }
+    const format = boardFormats.find((f) => f.label === value);
+    if (!format) return;
+    updateMaterial(material.id, { boardLength: format.length, boardWidth: format.width, customFormat: false });
+    toast(`${material.name}: formato ${format.label} mm.`, { tone: 'success', duration: 2200 });
+  }
+
+  function confirmCustomFormat(length: number, width: number) {
+    if (!customTarget) return;
+    const target = customTarget;
+    const snapshot = { boardLength: target.boardLength, boardWidth: target.boardWidth, customFormat: target.customFormat };
+    updateMaterial(target.id, { boardLength: length, boardWidth: width, customFormat: true });
+    setCustomTarget(null);
+    toast(`${target.name}: medida personalizada de ${formatNumber(length)} x ${formatNumber(width)} mm.`, {
+      tone: 'success',
+      action: { label: 'Deshacer', onClick: () => updateMaterial(target.id, snapshot) },
+    });
+  }
+
   function loadPreset(preset: FurniturePreset, mode: 'replace' | 'append') {
     const prefix = `${preset.id}-${Date.now()}`;
     const loaded = clonePieces(preset.pieces, prefix).map((piece) => (mode === 'append' ? { ...piece, name: `${piece.name} · ${preset.name}` } : piece));
@@ -238,26 +282,40 @@ export default function CutPlanner() {
               .filter((material) => usedMaterialIds.has(material.id))
               .map((material) => (
                 <div className="material-row" key={material.id}>
-                  <strong className="material-row__name">{material.name}</strong>
-                  <label>
-                    Formato
-                    <select
-                      value={boardFormats.find((f) => f.length === material.boardLength && f.width === material.boardWidth)?.label ?? 'custom'}
-                      onChange={(event) => {
-                        const format = boardFormats.find((f) => f.label === event.target.value);
-                        if (format) updateMaterial(material.id, { boardLength: format.length, boardWidth: format.width });
+                  <label className="material-row__name">
+                    Nombre de la plancha
+                    <input
+                      value={material.name}
+                      placeholder="Ej: Pino ensamblado 18 mm"
+                      maxLength={60}
+                      onFocus={(event) => (nameOnFocus.current = event.target.value)}
+                      onChange={(event) => updateMaterial(material.id, { name: event.target.value })}
+                      onBlur={(event) => commitMaterialName(material, event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') event.currentTarget.blur();
                       }}
-                    >
+                    />
+                  </label>
+                  <label>
+                    <span className="material-row__format-label">
+                      Formato
+                      {!matchBoardFormat(material) && (
+                        <button type="button" className="link-button" onClick={() => setCustomTarget(material)}>
+                          Editar
+                        </button>
+                      )}
+                    </span>
+                    <select value={matchBoardFormat(material)?.label ?? 'custom'} onChange={(event) => selectFormat(material, event.target.value)}>
                       {boardFormats.map((format) => (
                         <option key={format.label} value={format.label}>
                           {format.label}
                         </option>
                       ))}
-                      <option value="custom">Personalizado</option>
+                      <option value="custom">{matchBoardFormat(material) ? 'Personalizado…' : `Personalizado (${formatNumber(material.boardLength)} x ${formatNumber(material.boardWidth)})`}</option>
                     </select>
                   </label>
-                  <NumberField label="Largo mm" value={material.boardLength} min={1} onChange={(value) => updateMaterial(material.id, { boardLength: value })} />
-                  <NumberField label="Ancho mm" value={material.boardWidth} min={1} onChange={(value) => updateMaterial(material.id, { boardWidth: value })} />
+                  <NumberField label="Largo mm" value={material.boardLength} min={1} onChange={(value) => updateMaterial(material.id, { boardLength: value, customFormat: true })} />
+                  <NumberField label="Ancho mm" value={material.boardWidth} min={1} onChange={(value) => updateMaterial(material.id, { boardWidth: value, customFormat: true })} />
                   <NumberField label="Pérdida hoja mm" value={material.kerf} min={0} step={0.1} onChange={(value) => updateMaterial(material.id, { kerf: value })} />
                   <NumberField label="Refilado mm" value={material.edgeTrim} min={0} step={1} onChange={(value) => updateMaterial(material.id, { edgeTrim: value })} />
                 </div>
@@ -488,6 +546,8 @@ export default function CutPlanner() {
           </div>
         </div>
       </section>
+
+      <CustomBoardDialog material={customTarget} onCancel={() => setCustomTarget(null)} onConfirm={confirmCustomFormat} />
 
       <FurnitureCatalog onLoadPreset={loadPreset} />
     </>

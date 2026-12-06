@@ -95,6 +95,11 @@
 
 Versión v2 terminada, verificada (`tsc`, `pnpm verify`, `pnpm build`) y empaquetada para publicar en https://carpintero.innext.cl con `pnpm package` → `carpintero-dist.zip` (extraer en la raíz del subdominio en cPanel). Lo que sigue son mejoras opcionales para una próxima etapa.
 
+## Ajustes posteriores al cierre (2026-12-05)
+
+- Nombre de la plancha editable (no solo melamina): se confirma al salir del campo con toast y “Deshacer”; si queda vacío se restaura el anterior con aviso.
+- Formato “Personalizado” abre un modal para ingresar largo x ancho; al confirmar el selector queda marcado como “Personalizado (L x A)” con enlace “Editar”, y toast con “Deshacer”. Editar largo/ancho a mano también lo marca como personalizado.
+
 ## Mejoras opcionales (próxima etapa)
 
 - Revisar en navegadores reales la impresión (Chrome, Safari, Firefox) y la vista 3D en móviles.

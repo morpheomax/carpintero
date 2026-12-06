@@ -13,6 +13,8 @@ export type Material = {
   boardWidth: number;
   kerf: number;
   edgeTrim: number;
+  /** true cuando el usuario confirmó una medida de plancha personalizada. */
+  customFormat?: boolean;
 };
 
 export const DEFAULT_MATERIAL_ID = 'mel18';
@@ -33,6 +35,12 @@ export const boardFormats: Array<{ label: string; length: number; width: number 
   { label: '2440 x 1520', length: 2440, width: 1520 },
   { label: '2750 x 1830', length: 2750, width: 1830 },
 ];
+
+/** Formato comercial que coincide con la medida de la plancha, o undefined si es personalizada. */
+export function matchBoardFormat(material: Pick<Material, 'boardLength' | 'boardWidth' | 'customFormat'>) {
+  if (material.customFormat) return undefined;
+  return boardFormats.find((f) => f.length === material.boardLength && f.width === material.boardWidth);
+}
 
 export function findMaterial(materials: Material[], id: string): Material | undefined {
   return materials.find((material) => material.id === id);
