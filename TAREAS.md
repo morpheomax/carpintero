@@ -89,13 +89,17 @@
 - Toasts globales (`src/lib/toast.ts` + `Toaster.astro`) con “Deshacer” al eliminar pieza, vaciar lista o cargar diseño (reemplaza el `confirm()`); aviso al imprimir sin piezas y al recuperar el proyecto guardado.
 - Modal de detalle con animación de entrada/salida (hoja inferior en móvil).
 - Dominio de producción `https://carpintero.innext.cl` en `.env`; `pnpm package` genera el zip para cPanel.
-- Repositorio git inicializado (sin fotos de terceros de `muebles_diseños/` y `referencias/`).
+- Repositorio en GitHub: https://github.com/morpheomax/carpintero (rama `main`, sin fotos de terceros de `muebles_diseños/` y `referencias/`).
 
-## Pendiente próximo
+## Estado: proyecto cerrado (2026-12-05)
+
+Versión v2 terminada, verificada (`tsc`, `pnpm verify`, `pnpm build`) y empaquetada para publicar en https://carpintero.innext.cl con `pnpm package` → `carpintero-dist.zip` (extraer en la raíz del subdominio en cPanel). Lo que sigue son mejoras opcionales para una próxima etapa.
+
+## Mejoras opcionales (próxima etapa)
 
 - Revisar en navegadores reales la impresión (Chrome, Safari, Firefox) y la vista 3D en móviles.
-- Publicar en `carpintero.innext.cl` y validar en Search Console / Bing.
-- Subir el repositorio a GitHub (falta `gh` o un remoto configurado).
+- Tras publicar, enviar `https://carpintero.innext.cl/sitemap-index.xml` en Search Console y Bing Webmaster Tools.
+- Configurar `git config user.email` con el correo de GitHub (el primer commit usó el correo local del equipo).
 - Ajuste fino de herrajes en la maqueta (bisagras de cazoleta, tiradores reales).
 - Exportación PDF directa y etiquetas imprimibles por pieza.
 - Orden de cortes (secuencia guillotina) en la hoja impresa.

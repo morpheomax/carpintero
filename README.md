@@ -2,6 +2,8 @@
 
 Aplicación web para carpinteros y mueblistas que permite dimensionar cortes de madera sobre planchas completas, visualizar el plano en 2D y previsualizar el resultado en 3D.
 
+Estado: **v2 cerrada (2026-12-05)**. Producción: https://carpintero.innext.cl · Repositorio: https://github.com/morpheomax/carpintero
+
 ## Stack
 
 - Astro

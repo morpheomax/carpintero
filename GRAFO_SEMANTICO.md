@@ -88,4 +88,4 @@ Usuario → elige material/plancha → ingresa piezas o carga preset → optimiz
 
 ## Memoria para futuras sesiones
 
-Revisar primero `README.md`, `TAREAS.md` y este archivo. Ejecutar `pnpm verify` tras cambiar el optimizador o el catálogo.
+Proyecto cerrado en v2 (2026-12-05); repositorio https://github.com/morpheomax/carpintero, publicación en https://carpintero.innext.cl. Revisar primero `README.md`, `TAREAS.md` y este archivo. Ejecutar `pnpm verify` tras cambiar el optimizador o el catálogo.
