@@ -1,0 +1,281 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/unbounded';
+import '../styles/global.css';
+import CutPlanner from '../components/CutPlanner';
+import SiteHeader from '../components/SiteHeader.astro';
+import Toaster from '../components/Toaster.astro';
+import BoardDiagram from '../components/BoardDiagram';
+import FurnitureElevation from '../components/FurnitureElevation';
+import { optimizeCuts } from '../lib/cuttingOptimizer';
+import { furnitureCatalog, presetPieceCount } from '../lib/furnitureCatalog';
+import { defaultMaterials } from '../lib/materials';
+import { faqs, guide, howItWorks, site } from '../lib/siteContent';
+
+const siteUrl = import.meta.env.PUBLIC_SITE_URL || 'https://carpintero.app';
+const canonicalUrl = new URL(Astro.url.pathname, siteUrl).toString();
+const imageUrl = new URL('/og-image.png', siteUrl).toString();
+
+// Plano de ejemplo renderizado en el servidor (HTML estático, indexable).
+const sampleBoard = optimizeCuts(furnitureCatalog.find((p) => p.id === 'comoda-80')!.pieces, defaultMaterials).boards[0];
+const heroA = furnitureCatalog.find((p) => p.id === 'librero-moderno-100')!;
+const heroB = furnitureCatalog.find((p) => p.id === 'comoda-80')!;
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}/#website`,
+      url: siteUrl,
+      name: site.name,
+      description: site.description,
+      inLanguage: 'es',
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${canonicalUrl}#app`,
+      name: `${site.name}: ${site.tagline}`,
+      url: canonicalUrl,
+      image: imageUrl,
+      description: site.description,
+      applicationCategory: 'DesignApplication',
+      applicationSubCategory: 'Optimizador de cortes de tableros',
+      operatingSystem: 'Web, cualquier navegador moderno',
+      inLanguage: 'es',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CLP' },
+      audience: { '@type': 'Audience', audienceType: 'Carpinteros, mueblistas, fabricantes de muebles modulares y aficionados al bricolaje' },
+      featureList: [
+        'Optimización de cortes guillotina en planchas de melamina, MDF, HDF y terciado',
+        'Planchas separadas por material y espesor',
+        'Pérdida de hoja (kerf) y refilado configurables',
+        'Bloqueo de rotación por veta',
+        'Plano 2D con cotas dentro de cada pieza',
+        'Tabla de cortes por plancha y cálculo de tapacanto',
+        'Impresión de una hoja por plancha',
+        `Catálogo de ${furnitureCatalog.length} muebles con despiece calculado`,
+        'Vista 3D de planchas y muebles',
+      ],
+    },
+    {
+      '@type': 'HowTo',
+      name: 'Cómo optimizar el corte de una plancha de melamina',
+      description: 'Pasos para calcular un plano de corte de madera con Carpintero.',
+      totalTime: 'PT5M',
+      tool: [{ '@type': 'HowToTool', name: 'Carpintero (navegador web)' }],
+      supply: [{ '@type': 'HowToSupply', name: 'Plancha de melamina, MDF o terciado' }],
+      step: howItWorks.map((step, index) => ({
+        '@type': 'HowToStep',
+        position: index + 1,
+        name: step.title,
+        text: step.text,
+        url: `${canonicalUrl}#como-funciona`,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqs.map((faq) => ({
+        '@type': 'Question',
+        name: faq.q,
+        acceptedAnswer: { '@type': 'Answer', text: faq.a },
+      })),
+    },
+    {
+      '@type': 'ItemList',
+      name: 'Catálogo de muebles modulares con despiece',
+      numberOfItems: furnitureCatalog.length,
+      itemListElement: furnitureCatalog.map((preset, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'CreativeWork',
+          name: preset.name,
+          description: `${preset.description} Despiece de ${presetPieceCount(preset)} piezas.`,
+          genre: preset.category,
+          url: `${canonicalUrl}#catalogo`,
+          size: `${preset.dimensions.width} x ${preset.dimensions.height} x ${preset.dimensions.depth} mm`,
+        },
+      })),
+    },
+  ],
+};
+---
+
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.title}</title>
+    <meta name="description" content={site.description} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="theme-color" content="#f5f1ea" />
+    <meta name="color-scheme" content="light" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" hreflang="es" href={canonicalUrl} />
+    <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Resumen para modelos de lenguaje" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content={site.locale} />
+    <meta property="og:title" content={site.title} />
+    <meta property="og:description" content={site.description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Plano de corte de madera optimizado con cotas en cada pieza" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={site.title} />
+    <meta name="twitter:description" content={site.description} />
+    <meta name="twitter:image" content={imageUrl} />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#planificador">Ir al planificador</a>
+    <SiteHeader />
+    <div class="page">
+
+      <main>
+        <section class="hero" aria-labelledby="hero-title">
+          <h1 id="hero-title">Cortes de madera optimizados, muebles hechos para durar</h1>
+          <p class="hero__lead">
+            Carpintero es un optimizador de cortes gratuito para melamina, MDF y terciado: calcula el plano de corte de cada plancha, muestra las cotas dentro de cada pieza
+            y lo imprime listo para el taller.
+          </p>
+          <div class="hero__mosaic">
+            <figure class="hero__main">
+              <BoardDiagram board={sampleBoard} title="Ejemplo de plano de corte de una cómoda en melamina de 18 mm" />
+              <figcaption>Plano de corte real de la cómoda de 4 cajones · uso {Math.round(sampleBoard.usage * 100)}%</figcaption>
+              <a class="btn btn--pill btn--lg hero__cta" href="#planificador">
+                Comenzar
+                <span class="btn__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                </span>
+              </a>
+            </figure>
+            <figure class="hero__side">
+              <FurnitureElevation preset={heroA} />
+              <figcaption>{heroA.name}</figcaption>
+            </figure>
+            <figure class="hero__side">
+              <FurnitureElevation preset={heroB} />
+              <figcaption>{heroB.name}</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="section feature" aria-labelledby="feature-title">
+          <div class="feature__visual">
+            <FurnitureElevation preset={furnitureCatalog.find((p) => p.id === 'closet-120')!} />
+          </div>
+          <div class="feature__copy">
+            <h2 id="feature-title">Pensado en el taller, calculado al milímetro</h2>
+            <p>
+              Cada pieza conserva sus medidas exactas: se descuenta la pérdida del disco entre cortes, se respeta el refilado de los cantos y las piezas que no caben se
+              avisan en lugar de recortarse. Las traseras de 3 mm se optimizan en su propia plancha.
+            </p>
+            <ul class="checklist">
+              <li>Cortes guillotina aptos para escuadradora o seccionadora</li>
+              <li>Cotas visibles dentro de cada corte y tabla por plancha</li>
+              <li>Veta bloqueable, tapacanto y varios materiales por proyecto</li>
+              <li>Impresión de una hoja A4 por plancha</li>
+            </ul>
+            <a class="btn btn--pill" href="#catalogo">
+              Ver catálogo
+              <span class="btn__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+            </a>
+          </div>
+        </section>
+
+        <CutPlanner client:load />
+
+        <section class="section" id="como-funciona" aria-labelledby="como-title">
+          <div class="section-head">
+            <span class="eyebrow">Cómo funciona</span>
+            <h2 id="como-title">Cómo optimizar el corte de una plancha de melamina</h2>
+            <p>En cuatro pasos obtienes un plano de corte acotado y una lista de piezas imprimible.</p>
+          </div>
+          <ol class="steps-grid">
+            {
+              howItWorks.map((step, index) => (
+                <li class="card">
+                  <span class="step__num">{index + 1}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.text}</p>
+                </li>
+              ))
+            }
+          </ol>
+        </section>
+
+        <section class="section" id="guia" aria-labelledby="guia-title">
+          <div class="section-head">
+            <span class="eyebrow">Guía de medidas</span>
+            <h2 id="guia-title">Conceptos clave para dimensionar madera</h2>
+            <p>Las fórmulas que usa el catálogo, para que puedas ajustar cualquier mueble a tu medida.</p>
+          </div>
+          <dl class="guide-grid">
+            {
+              guide.map((item) => (
+                <div class="card">
+                  <dt>{item.term}</dt>
+                  <dd>{item.text}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+
+        <section class="section" id="preguntas" aria-labelledby="faq-title">
+          <div class="section-head">
+            <span class="eyebrow">Preguntas frecuentes</span>
+            <h2 id="faq-title">Preguntas sobre cortes de madera</h2>
+          </div>
+          <div class="faq">
+            {
+              faqs.map((faq) => (
+                <details class="card">
+                  <summary>{faq.q}</summary>
+                  <p>{faq.a}</p>
+                </details>
+              ))
+            }
+          </div>
+        </section>
+
+        <section class="section" id="recomendaciones" aria-labelledby="reco-title">
+          <div class="section-head">
+            <span class="eyebrow">Uso responsable</span>
+            <h2 id="reco-title">Recomendaciones antes de cortar</h2>
+          </div>
+          <div class="reco-grid">
+            <article class="card">
+              <h3>Verifica en taller</h3>
+              <p>Confirma medidas, veta, espesor real del tablero, escuadra y sentido de corte antes de dimensionar la plancha.</p>
+            </article>
+            <article class="card">
+              <h3>Ajusta a tu máquina</h3>
+              <p>Configura la pérdida de hoja y el refilado según tu disco, sierra, CNC o proveedor de dimensionado.</p>
+            </article>
+            <article class="card">
+              <h3>Descargo</h3>
+              <p>Esta herramienta entrega una referencia de planificación. El usuario es responsable de validar medidas, seguridad y ejecución del corte.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <a class="logo logo--small" href="/"><span>Carp</span><span>intero</span></a>
+        <p>Optimizador de cortes de madera, melamina y MDF. Funciona en el navegador y guarda tu proyecto en tu equipo.</p>
+      </footer>
+    </div>
+
+    <Toaster />
+  </body>
+</html>

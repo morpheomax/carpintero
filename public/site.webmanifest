@@ -1,0 +1,13 @@
+{
+  "name": "Carpintero · Optimizador de cortes de madera",
+  "short_name": "Carpintero",
+  "description": "Optimizador de cortes de madera y melamina con planos acotados, tabla de cortes e impresión por plancha.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#f5f1ea",
+  "lang": "es-CL",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

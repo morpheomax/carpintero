@@ -1,0 +1,152 @@
+---
+// Barra de navegación flotante, separada del contenido.
+// Escritorio: enlaces en línea. Móvil: menú desplegable con transición.
+const links = [
+  { href: '#planificador', label: 'Planificador' },
+  { href: '#catalogo', label: 'Catálogo' },
+  { href: '#guia', label: 'Guía' },
+  { href: '#preguntas', label: 'Preguntas' },
+];
+---
+
+<header class="site-header no-print" data-header>
+  <div class="site-header__bar">
+    <a class="logo" href="/" aria-label="Carpintero, inicio">
+      <span>Carp</span><span>intero</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Principal">
+      {links.map((link) => <a href={link.href} data-nav>{link.label}</a>)}
+    </nav>
+
+    <div class="site-header__actions">
+      <button type="button" class="btn btn--ghost btn--sm header-print" data-print-all>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2" />
+          <rect x="6" y="14" width="12" height="7" rx="1" />
+        </svg>
+        <span>Imprimir plano</span>
+      </button>
+      <a class="btn btn--pill btn--sm header-cta" href="#planificador">Comenzar</a>
+      <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menú" data-menu-toggle>
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-menu" class="mobile-menu" aria-label="Menú móvil" data-menu>
+    {links.map((link) => <a href={link.href} data-nav>{link.label}</a>)}
+    <button type="button" class="btn btn--pill" data-print-all>Imprimir plano</button>
+  </nav>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const toggle = header.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
+  const menu = header.querySelector<HTMLElement>('[data-menu]')!;
+
+  // --- Estado al hacer scroll (barra compacta con sombra) ---
+  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // --- Menú móvil ---
+  const setMenu = (open: boolean) => {
+    header.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+  };
+  toggle.addEventListener('click', () => setMenu(!header.classList.contains('is-open')));
+  menu.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a, button')) setMenu(false);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.classList.contains('is-open')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  document.addEventListener('click', (event) => {
+    if (header.classList.contains('is-open') && !header.contains(event.target as Node)) setMenu(false);
+  });
+  window.matchMedia('(min-width: 901px)').addEventListener('change', (event) => event.matches && setMenu(false));
+
+  // --- Impresión ---
+  header.querySelectorAll('[data-print-all]').forEach((button) =>
+    button.addEventListener('click', () => window.dispatchEvent(new CustomEvent('carpintero:print'))),
+  );
+
+  // --- Navegación por anclas: scroll suave con compensación de la barra fija ---
+  // Si el scroll se interrumpe (contenido que se hidrata o vistas 3D), se corrige con un salto exacto.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const offset = () => header.getBoundingClientRect().height + 20;
+  let pendingTarget: HTMLElement | null = null;
+  let settleTimer = 0;
+
+  const targetTop = (el: HTMLElement) => Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset());
+
+  const settle = () => {
+    if (!pendingTarget) return;
+    const diff = Math.abs(pendingTarget.getBoundingClientRect().top - offset());
+    if (diff > 8) window.scrollTo({ top: targetTop(pendingTarget), behavior: 'auto' });
+    pendingTarget = null;
+  };
+
+  const goTo = (hash: string, smooth = true) => {
+    const el = hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    if (!el) return false;
+    pendingTarget = el;
+    window.scrollTo({ top: targetTop(el), behavior: smooth && !reduceMotion ? 'smooth' : 'auto' });
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settle, 1400);
+    return true;
+  };
+
+  window.addEventListener('scrollend', () => {
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(settle, 60);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link) return;
+    const hash = link.getAttribute('href') ?? '';
+    if (!goTo(hash)) return;
+    event.preventDefault();
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    if (link.hasAttribute('data-nav') || link.classList.contains('skip-link')) {
+      document.getElementById(hash.slice(1))?.focus({ preventScroll: true });
+    }
+  });
+
+  window.addEventListener('popstate', () => goTo(location.hash, false));
+
+  // Al abrir la página con #seccion, reubicar tras la hidratación y la carga de fuentes.
+  if (location.hash) {
+    const fix = () => goTo(location.hash, false);
+    window.addEventListener('load', () => window.setTimeout(fix, 250), { once: true });
+    document.fonts?.ready.then(() => window.setTimeout(fix, 50));
+  }
+
+  // --- Enlace activo según la sección visible ---
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-nav]'));
+  const sections = [...new Set(links.map((link) => link.getAttribute('href') ?? ''))]
+    .map((href) => document.querySelector(href))
+    .filter(Boolean) as Element[];
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        links.forEach((link) => {
+          const active = link.getAttribute('href') === `#${entry.target.id}`;
+          link.classList.toggle('is-active', active);
+          if (active) link.setAttribute('aria-current', 'location');
+          else link.removeAttribute('aria-current');
+        });
+      }
+    },
+    { rootMargin: '-40% 0px -55% 0px' },
+  );
+  sections.forEach((section) => observer.observe(section));
+</script>
